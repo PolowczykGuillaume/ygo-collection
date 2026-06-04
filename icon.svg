@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="80" fill="#0E4C92"/>
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#1A6BC4"/>
+      <stop offset="100%" stop-color="#0E4C92"/>
+    </radialGradient>
+  </defs>
+  <!-- Étoile / Millennium Symbol stylisé -->
+  <polygon points="256,60 296,170 416,170 320,238 356,348 256,280 156,348 192,238 96,170 216,170"
+    fill="#FFD700" stroke="#CC9900" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Anneau Millenium -->
+  <circle cx="256" cy="390" r="52" fill="none" stroke="#FFD700" stroke-width="10"/>
+  <circle cx="256" cy="390" r="30" fill="#FFD700"/>
+  <circle cx="256" cy="390" r="16" fill="#0E4C92"/>
+  <!-- Texte -->
+  <text x="256" y="482" font-family="Georgia,serif" font-size="52" font-weight="bold"
+    text-anchor="middle" fill="#FFD700" letter-spacing="4">YGO</text>
+</svg>

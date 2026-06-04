@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>YGO Collection Manager</title>
+
+<!-- PWA — fichiers séparés pour iOS/Android -->
+<link rel="manifest" href="./manifest.json"/>
+<meta name="theme-color" content="#0E4C92"/>
+
+<!-- Apple / iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="YGO Collection"/>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"/>
+
+<!-- Android -->
+<meta name="mobile-web-app-capable" content="yes"/>
+
+<!-- Fonts + libs -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+<style>
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F0EAD6;--surf:#FAF6EE;--surf-lt:#F8F5EF;--surf-hv:#F0EBE0;
+  --gold:#FFD700;--gold-lt:#FFE44D;--gold-dk:#CC9900;
+  --lapis:#0E4C92;--lapis-lt:#1A6BC4;--lapis-dk:#083570;
+  --red:#c0241c;--ebony:#1A1A1A;--muted:#7A7A7A;--muted-lt:#555;
+  --border:rgba(26,26,26,.18);--border-lt:rgba(26,26,26,.08);
+  --wish:#6a2fa0;--side:#5a1a80;--green:#1a8a3a;
+  --ff-h:'Cinzel Decorative',serif;--ff-l:'Cinzel',serif;--ff-b:'Inter',sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--ff-b);color:var(--ebony);background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 30% at 50% 0%,rgba(255,215,0,.14) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 15% 95%,rgba(14,76,146,.10) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 85% 95%,rgba(14,76,146,.08) 0%,transparent 55%),
+    repeating-linear-gradient(0deg,transparent,transparent 79px,rgba(26,26,26,.02) 80px),
+    repeating-linear-gradient(90deg,transparent,transparent 79px,rgba(26,26,26,.02) 80px);
+  background-attachment:fixed;}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--surf-lt)}
+::-webkit-scrollbar-thumb{background:var(--lapis);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+#root{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* ── HEADER ── */
+.hdr{flex-shrink:0;text-align:center;padding:.8rem 1rem .65rem;
+  border-bottom:1px solid transparent;
+  border-image:linear-gradient(90deg,transparent,rgba(255,215,0,.9) 50%,transparent) 1;
+  background:var(--bg);
+  background-image:linear-gradient(180deg,rgba(255,215,0,.06) 0%,transparent 100%);
+  z-index:100;position:relative}
+.hdr-logo{font-family:var(--ff-h);font-weight:900;font-size:clamp(.85rem,2vw,1.35rem);color:var(--lapis);
+  text-shadow:2px 2px 0 rgba(255,215,0,.5);-webkit-text-fill-color:var(--lapis);margin-bottom:.35rem}
+.hdr-sub{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.22em;text-transform:uppercase;color:var(--lapis);display:block;-webkit-text-fill-color:var(--lapis);margin-bottom:.4rem}
+.nav{display:flex;gap:.3rem;justify-content:center;flex-wrap:wrap;margin-bottom:.45rem}
+.nav-btn{font-family:var(--ff-l);font-size:.54rem;letter-spacing:.12em;text-transform:uppercase;padding:.38rem .88rem;
+  border-radius:50px;cursor:pointer;border:2px solid var(--ebony);background:var(--surf);color:var(--ebony);transition:all .15s;font-weight:600}
+.nav-btn:hover{background:var(--surf-hv);border-width:3px;box-shadow:0 3px 0 var(--ebony)}
+.nav-btn.act{background:var(--gold);box-shadow:0 4px 0 var(--ebony)}
+.hdr-stats{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap}
+.sp{background:var(--surf);border:1px solid var(--border);border-radius:50px;
+  padding:.15rem .55rem;font-family:var(--ff-l);font-size:.48rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sp b{color:var(--gold-dk);font-family:var(--ff-b);font-weight:700}
+/* update indicator */
+.upd-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+.upd-dot.ok{background:#22b45a}.upd-dot.checking{background:var(--gold-dk);animation:pulse .8s ease infinite}
+.upd-dot.new{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── MAIN SCROLL AREA ── */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:1.2rem 1.1rem;scroll-behavior:smooth}
+
+/* ── BUTTONS ── */
+.btn{font-family:var(--ff-l);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;padding:.5rem 1.05rem;
+  border-radius:50px;cursor:pointer;border:2px solid var(--ebony);background:var(--surf);color:var(--ebony);
+  transition:all .15s;font-weight:600;white-space:nowrap;user-select:none}
+.btn:hover:not(:disabled){background:var(--surf-hv);border-width:3px;box-shadow:0 3px 0 var(--ebony)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-gold{background:var(--gold);font-weight:700}.btn-gold:hover:not(:disabled){background:var(--gold-lt);box-shadow:0 4px 0 var(--ebony)}
+.btn-lapis{color:var(--lapis);border-color:var(--lapis)}.btn-lapis:hover:not(:disabled){background:rgba(14,76,146,.08);box-shadow:0 3px 0 var(--lapis)}
+.btn-red{color:var(--red);border-color:var(--red)}.btn-red:hover:not(:disabled){background:rgba(192,36,28,.08);box-shadow:0 3px 0 var(--red)}
+.btn-wish{color:var(--wish);border-color:var(--wish)}.btn-wish:hover:not(:disabled){background:rgba(106,47,160,.08);box-shadow:0 3px 0 var(--wish)}
+.btn-wish.on{background:rgba(106,47,160,.12)}
+.btn-sm{padding:.3rem .65rem;font-size:.5rem}
+.inp{background:var(--surf);border:2px solid rgba(26,26,26,.2);border-radius:8px;padding:.55rem .88rem;
+  color:var(--ebony);font-family:var(--ff-b);font-size:.85rem;font-weight:500;outline:none;transition:all .15s}
+.inp:focus{border-color:var(--lapis);box-shadow:0 0 0 3px rgba(14,76,146,.15)}
+.inp::placeholder{color:var(--muted)}
+.panel{background:var(--surf);border:2px solid var(--ebony);border-radius:14px;box-shadow:0 5px 0 var(--ebony),0 7px 14px rgba(26,26,26,.08)}
+.view-title{font-family:var(--ff-h);font-weight:900;font-size:clamp(.9rem,2vw,1.4rem);color:var(--lapis);
+  text-shadow:1px 1px 0 rgba(255,215,0,.35);letter-spacing:.04em;-webkit-text-fill-color:var(--lapis)}
+.view-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;gap:.7rem;flex-wrap:wrap}
+.back-btn{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--ff-l);font-size:.54rem;letter-spacing:.13em;text-transform:uppercase;
+  background:var(--surf);border:2px solid var(--ebony);color:var(--ebony);padding:.38rem .8rem;border-radius:50px;cursor:pointer;margin-bottom:1.1rem;transition:all .15s}
+.back-btn:hover{border-width:3px;box-shadow:0 3px 0 var(--ebony)}
+
+/* ── LOADER ── */
+.loader-full{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:1.4rem}
+.spin{width:52px;height:52px;border:3px solid var(--border);border-top:3px solid var(--gold);border-radius:50%;animation:_spin 1s linear infinite}
+@keyframes _spin{to{transform:rotate(360deg)}}
+.loader-title{font-family:var(--ff-h);font-size:1.1rem;color:var(--lapis);text-shadow:1px 1px 0 rgba(255,215,0,.4);-webkit-text-fill-color:var(--lapis)}
+.prog-wrap{width:300px;background:var(--surf);border:2px solid var(--ebony);border-radius:50px;height:13px;overflow:hidden;box-shadow:0 3px 0 var(--ebony)}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold-dk),var(--gold),var(--gold-lt));border-radius:50px;transition:width .3s}
+.loader-sub{font-family:var(--ff-l);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+/* ── FILTERS ── */
+.srch-hdr{display:flex;flex-direction:column;gap:.8rem;margin-bottom:1.1rem}
+.filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.si-wrap{position:relative;flex:1;min-width:200px}
+.si-icon{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.si{padding-left:2rem;width:100%}
+.fsel{background:var(--surf);border:2px solid rgba(26,26,26,.2);border-radius:8px;padding:.5rem .8rem;
+  color:var(--ebony);font-family:var(--ff-b);font-size:.8rem;outline:none;cursor:pointer;font-weight:500}
+.fsel:focus{border-color:var(--lapis)}
+.fck{display:flex;align-items:center;gap:.3rem;cursor:pointer;font-family:var(--ff-l);font-size:.53rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);user-select:none;padding:.4rem .75rem;background:var(--surf);border:2px solid rgba(26,26,26,.16);border-radius:50px;transition:all .15s;font-weight:600}
+.fck input{accent-color:var(--lapis)}
+.fck:hover{border-color:var(--lapis);color:var(--lapis);background:rgba(14,76,146,.05)}
+.res-info{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+
+/* ── CARD GRID ── */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:.8rem}
+.ci{position:relative;cursor:pointer;border-radius:9px;overflow:hidden;aspect-ratio:6/8.6;
+  background:var(--surf-lt);border:2px solid var(--ebony);box-shadow:0 4px 0 var(--ebony);
+  transition:transform .25s,box-shadow .25s;contain:layout style}
+.ci:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 7px 0 var(--ebony),0 10px 18px rgba(26,26,26,.12)}
+.ci img{width:100%;height:100%;object-fit:cover;display:block}
+.ci-no-img{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  font-size:.52rem;color:var(--muted);padding:.2rem;text-align:center;font-family:var(--ff-l)}
+.bwr{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.bwl{position:absolute;top:4px;left:4px;display:flex;flex-direction:column;gap:2px}
+.bdg{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.58rem;font-weight:700;border:1.5px solid;line-height:1}
+.b-own{background:rgba(34,180,90,.92);color:#fff;border-color:#22b45a}
+.b-no{background:rgba(250,246,238,.8);color:var(--muted);border-color:rgba(26,26,26,.18)}
+.b-fav{background:rgba(255,215,0,.93);color:var(--gold-dk);border-color:var(--gold-dk)}
+.b-wish{background:rgba(106,47,160,.85);color:#e8d4ff;border-color:#9b59e8}
+.b-cnt{background:var(--lapis);color:#fff;border-color:var(--lapis-dk);font-size:.53rem;font-weight:800;
+  min-width:20px;border-radius:10px;padding:0 3px;height:auto;min-height:20px}
+
+/* HOVER QUICK PANEL */
+.ci-q{position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(0deg,rgba(8,12,28,.97) 0%,rgba(8,12,28,.72) 60%,transparent 100%);
+  padding:.45rem .38rem .4rem;opacity:0;transition:opacity .25s;display:flex;flex-direction:column;gap:2px}
+.ci:hover .ci-q{opacity:1}
+.ci-q-name{font-family:var(--ff-l);font-size:.57rem;font-weight:700;color:#FAF6EE;line-height:1.2;margin-bottom:2px}
+.qrow{display:flex;gap:2px;flex-wrap:wrap}
+.qb{padding:1px 5px;border-radius:3px;border:1px solid;cursor:pointer;font-family:var(--ff-l);font-size:.47rem;
+  letter-spacing:.06em;text-transform:uppercase;font-weight:700;background:transparent;transition:background .12s;line-height:1.5}
+.qb-fav{border-color:#c8a800;color:#ffe44d}.qb-fav:hover{background:rgba(255,228,77,.2)}
+.qb-wish{border-color:#9b59e8;color:#c8a0ff}.qb-wish:hover{background:rgba(106,47,160,.25)}
+.qb-deck{border-color:#4a9cf8;color:#7ac0ff}.qb-deck:hover{background:rgba(14,76,146,.25)}
+.qb-on{opacity:.55}
+.cs-row{display:flex;align-items:center;gap:2px;margin-top:2px}
+.cs-b{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:.7rem;display:flex;align-items:center;justify-content:center;transition:background .12s}
+.cs-b:hover{background:rgba(255,255,255,.28)}
+.cs-n{font-family:var(--ff-b);font-weight:800;font-size:.65rem;color:#fff;min-width:12px;text-align:center}
+.cs-l{font-family:var(--ff-l);font-size:.45rem;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-left:2px}
+
+/* MINI DECK PICKER */
+.mdp{margin-top:3px;background:rgba(4,8,20,.9);border-radius:5px;padding:4px;max-height:150px;overflow-y:auto}
+.mdp-zones{display:flex;gap:2px;margin-bottom:3px}
+.mdp-z{padding:2px 4px;border-radius:3px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);
+  color:rgba(255,255,255,.6);cursor:pointer;font-family:var(--ff-l);font-size:.44rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;transition:all .12s}
+.mdp-z.on{background:rgba(255,215,0,.22);color:var(--gold-lt);border-color:var(--gold-dk)}
+.mdp-d{display:block;width:100%;text-align:left;padding:2px 5px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1);border-radius:3px;color:#fff;cursor:pointer;font-family:var(--ff-l);
+  font-size:.5rem;letter-spacing:.04em;margin-bottom:2px;transition:background .1s}
+.mdp-d:hover{background:rgba(255,255,255,.18)}
+.mdp-e{font-family:var(--ff-l);font-size:.47rem;color:rgba(255,255,255,.4);text-align:center;padding:3px}
+
+/* LOAD MORE */
+.load-more{display:flex;justify-content:center;margin-top:1.2rem}
+
+/* ── ATTR/TYPE TAGS ── */
+.attr-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--ff-l);font-size:.56rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.attr-DARK{background:#1e0530;color:#d8aaff;border:1px solid #6a3a9a}
+.attr-LIGHT{background:#2e2100;color:#ffe566;border:1px solid #9a7e00}
+.attr-FIRE{background:#2e0800;color:#ff9966;border:1px solid #aa3300}
+.attr-WATER{background:#001830;color:#66bbff;border:1px solid #006eaa}
+.attr-EARTH{background:#180e00;color:#ccaa77;border:1px solid #6e4a00}
+.attr-WIND{background:#001e0a;color:#77ffaa;border:1px solid #008840}
+.attr-DIVINE{background:#1a0a00;color:#ffcc88;border:1px solid #886600}
+.ttag{display:inline-block;padding:2px 7px;border-radius:4px;font-family:var(--ff-l);font-size:.55rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.tt-monster{background:rgba(204,153,0,.12);color:var(--gold-dk);border:1px solid rgba(204,153,0,.4)}
+.tt-spell{background:rgba(0,120,100,.1);color:#006655;border:1px solid rgba(0,120,100,.3)}
+.tt-trap{background:rgba(120,0,130,.1);color:#7a0082;border:1px solid rgba(120,0,130,.3)}
+.tt-fusion{background:rgba(100,60,180,.1);color:#5a38b0;border:1px solid rgba(100,60,180,.3)}
+.tt-synchro{background:rgba(70,70,80,.12);color:#444;border:1px solid rgba(70,70,80,.3)}
+.tt-xyz{background:rgba(20,20,20,.12);color:#333;border:1px solid rgba(20,20,20,.3)}
+.tt-link{background:rgba(14,76,146,.1);color:var(--lapis);border:1px solid rgba(14,76,146,.3)}
+.tt-ritual{background:rgba(60,80,160,.1);color:#3c4fa0;border:1px solid rgba(60,80,160,.3)}
+.tt-pend{background:rgba(160,60,160,.1);color:#8a308a;border:1px solid rgba(160,60,160,.3)}
+
+/* ── CARD DETAIL ── */
+.cd-wrap{max-width:900px;margin:0 auto;position:relative}
+/* Navigation arrows */
+.cd-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:.5rem}
+.cd-nav-info{font-family:var(--ff-l);font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;flex:1}
+.arr-btn{width:38px;height:38px;border-radius:50%;background:var(--surf);border:2px solid var(--ebony);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:all .15s;
+  box-shadow:0 3px 0 var(--ebony);flex-shrink:0}
+.arr-btn:hover:not(:disabled){background:var(--gold);box-shadow:0 4px 0 var(--ebony);transform:translateY(-1px)}
+.arr-btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.cd-grid{display:grid;grid-template-columns:225px 1fr;gap:1.6rem;align-items:start}
+.cd-img{width:100%;border-radius:9px;border:2px solid var(--ebony);box-shadow:0 6px 0 var(--ebony)}
+.cd-actions{display:flex;flex-direction:column;gap:.48rem;margin-top:.75rem}
+.cd-name{font-family:var(--ff-l);font-size:1.3rem;font-weight:700;color:var(--lapis);letter-spacing:.02em;line-height:1.2;margin-bottom:.5rem}
+.cd-tags{display:flex;flex-wrap:wrap;gap:.28rem;margin-bottom:.8rem}
+.meta-tbl{width:100%;border-collapse:collapse}
+.m-tr td{padding:.28rem 0;border-bottom:1px solid rgba(26,26,26,.07);vertical-align:middle}
+.m-tr:last-child td{border-bottom:none}
+.m-l{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding-right:.8rem;white-space:nowrap;width:38%}
+.m-v{font-family:var(--ff-b);font-size:.83rem;font-weight:600;text-align:right}
+.m-v.atk{color:var(--red)}.m-v.def{color:var(--lapis)}.m-v.lv{color:var(--gold-dk)}
+.stars{color:var(--gold);letter-spacing:-.1em}
+.eff-box{background:var(--surf-lt);border:1px solid var(--border);border-left:3px solid var(--gold-dk);border-radius:8px;padding:.8rem .95rem;margin-top:.6rem}
+.eff-lbl{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.eff-txt{font-family:var(--ff-b);font-size:.82rem;line-height:1.65}
+.sets-box{margin-top:.6rem}
+.sets-lbl{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.set-p{display:inline-block;background:var(--surf-lt);border:1px solid var(--border);border-radius:4px;padding:.1rem .4rem;font-family:var(--ff-l);font-size:.55rem;color:var(--muted);margin:.1rem}
+/* Deck picker */
+.dpkr{background:var(--surf);border:2px solid var(--ebony);border-radius:11px;padding:.8rem;margin-top:.48rem;box-shadow:0 5px 0 var(--ebony)}
+.dpkr-title{font-family:var(--ff-l);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lapis);font-weight:700;margin-bottom:.5rem}
+.dpkr-tabs{display:flex;gap:.3rem;margin-bottom:.5rem}
+.dp-tab{font-family:var(--ff-l);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.25rem .6rem;border-radius:50px;cursor:pointer;
+  border:1.5px solid var(--border);background:var(--surf-lt);color:var(--muted);transition:all .15s;font-weight:600}
+.dp-tab.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
+.dp-opt{display:flex;align-items:center;justify-content:space-between;padding:.33rem .6rem;background:var(--surf-lt);
+  border-radius:6px;margin-bottom:.25rem;cursor:pointer;border:1px solid var(--border);transition:all .15s}
+.dp-opt:hover{border-color:var(--lapis);background:rgba(14,76,146,.06)}
+.dp-opt-n{font-family:var(--ff-l);font-size:.63rem;letter-spacing:.04em;font-weight:700}
+.dp-opt-c{font-family:var(--ff-b);font-size:.65rem;color:var(--muted)}
+/* own stepper */
+.own-step{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.52rem .8rem}
+.own-lbl{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.own-ctrls{display:flex;align-items:center;gap:.4rem}
+.own-n{font-family:var(--ff-b);font-weight:800;font-size:1rem;color:var(--lapis);min-width:24px;text-align:center}
+.zone-badge-inline{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--ff-l);font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(26,138,58,.1);border:1px solid rgba(26,138,58,.3);color:var(--green);border-radius:50px;padding:.2rem .6rem}
+
+/* ── WISHLIST VIEW ── */
+.wish-toolbar{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap}
+.wish-empty-tip{background:rgba(106,47,160,.06);border:1px dashed rgba(106,47,160,.35);border-radius:10px;
+  padding:1.5rem;text-align:center;font-family:var(--ff-l);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--wish)}
+
+/* ── DECK LIST ── */
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:.85rem}
+.dk-card{background:var(--surf);border:2px solid var(--ebony);border-radius:13px;padding:1rem 1.1rem;cursor:pointer;
+  transition:all .25s;box-shadow:0 5px 0 var(--ebony),0 7px 14px rgba(26,26,26,.07);position:relative;overflow:hidden}
+.dk-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold-dk),var(--gold),var(--gold-lt))}
+.dk-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ebony),0 12px 20px rgba(26,26,26,.1)}
+.dk-name{font-family:var(--ff-l);font-size:.86rem;font-weight:700;color:var(--lapis);margin-bottom:.4rem;letter-spacing:.04em}
+.dk-meta{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+.dk-mi{font-family:var(--ff-l);font-size:.5rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dk-act{display:flex;gap:.3rem;justify-content:flex-end}
+.new-dk-form{background:var(--surf);border:2px solid var(--ebony);border-radius:13px;padding:.9rem 1.1rem;margin-bottom:1.15rem;box-shadow:0 5px 0 var(--ebony)}
+.form-row{display:flex;gap:.5rem;align-items:center}
+.form-title{font-family:var(--ff-l);font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--lapis);font-weight:700;margin-bottom:.55rem}
+
+/* ── DECK DETAIL ── */
+.dk-name-edit{background:none;border:none;border-bottom:2px solid var(--gold-dk);color:var(--lapis);
+  font-family:var(--ff-l);font-size:1.15rem;font-weight:700;outline:none;padding:.1rem 0;letter-spacing:.04em;min-width:160px;max-width:100%}
+.dk-stat-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.1rem}
+.dk-zone{margin-bottom:1.4rem}
+.dk-zone-hdr{display:flex;align-items:center;gap:.55rem;margin-bottom:.65rem;flex-wrap:wrap}
+.dz-title{font-family:var(--ff-l);font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding-bottom:.25rem;border-bottom:2px solid var(--border)}
+.zone-badge{background:var(--lapis);color:#fff;border-radius:50px;font-family:var(--ff-b);font-size:.58rem;font-weight:700;padding:.08rem .48rem}
+.zone-badge.extra{background:var(--gold-dk)}.zone-badge.side{background:var(--side)}
+.tg-lbl{font-family:var(--ff-l);font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.42rem;padding-bottom:.2rem;border-bottom:1px dashed rgba(26,26,26,.1)}
+.dk-card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.55rem}
+.dci{position:relative;border-radius:7px;overflow:hidden;aspect-ratio:6/8.6;background:var(--surf-lt);
+  border:2px solid var(--ebony);cursor:pointer;box-shadow:0 3px 0 var(--ebony);transition:all .22s}
+.dci:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--ebony)}
+.dci img{width:100%;height:100%;object-fit:cover}
+.dci-rm{position:absolute;top:3px;right:3px;background:var(--red);border:none;border-radius:50%;width:18px;height:18px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.6rem;color:#fff;opacity:0;transition:opacity .15s;z-index:2}
+.dci:hover .dci-rm{opacity:1}
+.dci-tray{position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(0deg,rgba(5,8,20,.96) 0%,rgba(5,8,20,.68) 65%,transparent 100%);
+  padding:3px 3px 3px;opacity:0;transition:opacity .2s;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2}
+.dci:hover .dci-tray{opacity:1}
+.dci-tray-lbl{font-family:var(--ff-l);font-size:.41rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.dci-mv-row{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
+.mv-btn{padding:1px 4px;border-radius:3px;border:1px solid;cursor:pointer;font-family:var(--ff-l);font-size:.43rem;
+  letter-spacing:.06em;text-transform:uppercase;font-weight:700;background:transparent;transition:background .1s;line-height:1.4}
+.mv-main{border-color:rgba(14,76,146,.8);color:#7ac0ff}.mv-main:hover{background:rgba(14,76,146,.3)}
+.mv-extra{border-color:rgba(204,153,0,.8);color:#ffe44d}.mv-extra:hover{background:rgba(204,153,0,.2)}
+.mv-side{border-color:rgba(155,89,232,.8);color:#c8a0ff}.mv-side:hover{background:rgba(106,47,160,.3)}
+
+/* ADD PANEL */
+.add-panel{background:var(--surf-lt);border:1px solid var(--border);border-radius:9px;padding:.78rem .9rem;margin-top:.85rem}
+.add-panel-title{font-family:var(--ff-l);font-size:.56rem;letter-spacing:.15em;text-transform:uppercase;color:var(--lapis);margin-bottom:.55rem;font-weight:700}
+.add-zone-row{display:flex;gap:.4rem;margin-bottom:.55rem;flex-wrap:wrap;align-items:center}
+.add-results{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:.25rem;margin-top:.5rem}
+.add-item{display:flex;align-items:center;gap:.6rem;padding:.35rem .55rem;background:var(--surf);border:1px solid var(--border);border-radius:6px;transition:border .15s}
+.add-item:hover{border-color:var(--lapis)}
+.add-img{width:28px;height:40px;object-fit:cover;border-radius:3px;border:1px solid var(--border);flex-shrink:0}
+.add-name{font-family:var(--ff-l);font-size:.62rem;font-weight:700;flex:1;letter-spacing:.03em;line-height:1.3}
+.add-type{font-family:var(--ff-l);font-size:.48rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.add-extra-note{color:var(--gold-dk);font-weight:700;margin-left:.3rem}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;bottom:1.2rem;right:1.2rem;display:flex;flex-direction:column;gap:.4rem;z-index:9999;pointer-events:none}
+.toast{background:var(--surf);border:2px solid var(--ebony);border-radius:11px;padding:.6rem 1rem;
+  font-family:var(--ff-l);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ebony);
+  box-shadow:0 5px 0 var(--ebony);animation:tIn .2s ease;pointer-events:all;max-width:260px}
+.toast.success{border-top:3px solid #22b45a}.toast.info{border-top:3px solid var(--gold-dk)}.toast.wish{border-top:3px solid var(--wish)}
+@keyframes tIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 1rem;color:var(--muted);text-align:center;gap:.6rem}
+.empty-icon{font-size:2rem;opacity:.3}.empty-txt{font-family:var(--ff-l);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase}
+@media(max-width:640px){.cd-grid{grid-template-columns:1fr}}
+
+/* ══════════ MOBILE / PWA OPTIMISATIONS ══════════ */
+/* Safe area insets (iPhone notch / Dynamic Island / Android nav bar) */
+#root { padding-bottom: env(safe-area-inset-bottom, 0); }
+.hdr { padding-top: max(.8rem, env(safe-area-inset-top, .8rem)); }
+
+/* Remove tap highlight on mobile */
+* { -webkit-tap-highlight-color: transparent; }
+
+/* Larger touch targets on mobile */
+@media (pointer: coarse) {
+  .btn { min-height: 42px; padding: .55rem 1.1rem; }
+  .btn-sm { min-height: 34px; }
+  .nav-btn { min-height: 38px; padding: .45rem 1rem; }
+  .ci { border-radius: 10px; }
+  .dci { border-radius: 8px; }
+  /* Bigger remove button on deck cards */
+  .dci-rm { width: 24px; height: 24px; font-size: .75rem; opacity: 1 !important; }
+  .dci-tray { opacity: 1 !important; }
+  .dci-tray-lbl { display: none; }
+  /* Always show quick actions on touch devices */
+  .ci-q { opacity: 1 !important; background: linear-gradient(0deg,rgba(8,12,28,.98) 0%,rgba(8,12,28,.7) 55%,transparent 100%); }
+  .arr-btn { width: 46px; height: 46px; font-size: 1.3rem; }
+  /* Prevent text selection on swipe */
+  .card-grid, .dk-card-list { user-select: none; -webkit-user-select: none; }
+  /* Better scroll momentum */
+  .main { -webkit-overflow-scrolling: touch; }
+  /* Inputs larger on mobile */
+  .inp { font-size: 16px !important; } /* Prevents iOS zoom on focus */
+  .fsel { font-size: 16px !important; }
+  /* Stack filters on small screens */
+  .filters { gap: .38rem; }
+}
+
+/* Landscape phone */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hdr { padding: .4rem 1rem .35rem; }
+  .hdr-logo { font-size: .85rem; margin-bottom: .2rem; }
+  .hdr-sub { display: none; }
+  .nav { margin-bottom: .3rem; }
+  .hdr-stats { display: none; }
+}
+
+/* Tablet optimisations */
+@media (min-width: 768px) and (pointer: coarse) {
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+  .dk-card-list { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+
+/* PWA standalone mode tweaks */
+@media (display-mode: standalone) {
+  .hdr { padding-top: max(1rem, env(safe-area-inset-top, 1rem)); }
+  body { background-attachment: scroll; } /* Better perf in standalone */
+}
+
+/* Swipe gesture hint animation on card detail */
+.cd-nav .arr-btn:not(:disabled) {
+  animation: none;
+}
+@media (pointer: coarse) {
+  .cd-nav-info::after {
+    content: ' · Balayer gauche/droite';
+    display: block;
+    font-size: .42rem;
+    opacity: .6;
+  }
+}
+
+
+
+/* ══ MOBILE / PWA — safe areas & touch ══ */
+#root { padding-bottom: env(safe-area-inset-bottom, 0); }
+.hdr { padding-top: max(.8rem, env(safe-area-inset-top, .8rem)); }
+* { -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .btn { min-height: 42px; }
+  .btn-sm { min-height: 34px; }
+  .nav-btn { min-height: 38px; }
+  .dci-rm { width: 24px; height: 24px; font-size: .75rem; opacity: 1 !important; }
+  .dci-tray { opacity: 1 !important; }
+  .ci-q { opacity: 1 !important; background: linear-gradient(0deg,rgba(8,12,28,.98) 0%,rgba(8,12,28,.7) 55%,transparent 100%); }
+  .arr-btn { width: 46px; height: 46px; font-size: 1.3rem; }
+  .main { -webkit-overflow-scrolling: touch; }
+  .inp { font-size: 16px !important; }
+  .fsel { font-size: 16px !important; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hdr { padding: .4rem 1rem .35rem; }
+  .hdr-logo { font-size: .85rem; margin-bottom: .2rem; }
+  .hdr-sub { display: none; }
+  .hdr-stats { display: none; }
+}
+@media (display-mode: standalone) {
+  body { background-attachment: scroll; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- App React -->
+<script>
+
+const{createElement:e,useState,useEffect,useRef,useCallback,useMemo,memo}=React;
+const LS={OWN:'ygo_owned_v4',FAV:'ygo_favs_v4',WISH:'ygo_wish_v5',DECKS:'ygo_decks_v5',DB_TS:'ygo_db_ts',DB_CACHE:'ygo_db_cache'};
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function lsDel(k){try{localStorage.removeItem(k)}catch{}}
+
+/* ── helpers ── */
+function typeClass(t=''){const l=t.toLowerCase();
+  if(l.includes('spell'))return'tt-spell';if(l.includes('trap'))return'tt-trap';
+  if(l.includes('fusion'))return'tt-fusion';if(l.includes('synchro'))return'tt-synchro';
+  if(l.includes('xyz'))return'tt-xyz';if(l.includes('link'))return'tt-link';
+  if(l.includes('ritual'))return'tt-ritual';if(l.includes('pendulum'))return'tt-pend';
+  return'tt-monster';}
+function attrClass(a=''){return a?'attr-badge attr-'+a.toUpperCase():'attr-badge attr-DARK';}
+function getYear(c){if(c.card_sets&&c.card_sets.length){const y=c.card_sets.map(s=>{const m=s.set_code.match(/\d{2}$/);return m?2000+parseInt(m[0]):null}).filter(Boolean);if(y.length)return Math.min(...y);}return null;}
+function isExtraDeck(c){if(!c)return false;const t=(c.type||'').toLowerCase();return t.includes('fusion')||t.includes('synchro')||t.includes('xyz')||t.includes('link');}
+function autoZone(c){return isExtraDeck(c)?'extra':'main';}
+const TYPE_ORDER=['Monstre Rituel','Monstre Normal','Monstre à Effet','Syntoniseur','Monstre Pendule','Fusion','Synchro','Xyz','Link','Magie','Piège'];
+function typeGroup(t=''){const l=t.toLowerCase();
+  if(l.includes('ritual')&&l.includes('monster'))return'Monstre Rituel';
+  if(l.includes('tuner'))return'Syntoniseur';
+  if(l.includes('normal monster'))return'Monstre Normal';
+  if(l.includes('pendulum'))return'Monstre Pendule';
+  if(l.includes('fusion'))return'Fusion';if(l.includes('synchro'))return'Synchro';
+  if(l.includes('xyz'))return'Xyz';if(l.includes('link'))return'Link';
+  if(l.includes('spell'))return'Magie';if(l.includes('trap'))return'Piège';
+  return'Monstre à Effet';}
+const FR_TYPES={'Normal Monster':'Monstre Normal','Effect Monster':'Monstre à Effet','Fusion Monster':'Monstre Fusion','Ritual Monster':'Monstre Rituel','Synchro Monster':'Monstre Synchro','XYZ Monster':'Monstre Xyz','Link Monster':'Monstre Link','Pendulum Effect Monster':'Pendule Effet','Pendulum Normal Monster':'Pendule Normal','Spell Card':'Carte Magie','Trap Card':'Carte Piège','Flip Effect Monster':'Retournement','Union Effect Monster':'Union','Tuner Monster':'Syntoniseur','Ritual Spell Card':'Magie Rituelle','Continuous Spell Card':'Magie Continue','Field Spell Card':'Magie Terrain','Equip Spell Card':'Magie Équipement','Quick-Play Spell Card':'Magie Jeu Rapide','Continuous Trap Card':'Piège Continu','Counter Trap Card':'Piège Contre'};
+function frType(t){return FR_TYPES[t]||t;}
+const ZONE_LABELS={main:'Main Deck',extra:'Extra Deck',side:'Side Deck'};
+const DB_STALE_HOURS=24;
+
+/* ── DB fetch with cache ── */
+async function fetchAllCards(onProgress,forceRefresh=false){
+  if(!forceRefresh){
+    const ts=lsGet(LS.DB_TS);
+    const cache=lsGet(LS.DB_CACHE);
+    if(ts&&cache&&Array.isArray(cache)&&cache.length>100){
+      const ageH=(Date.now()-ts)/(1000*3600);
+      if(ageH<DB_STALE_HOURS){onProgress(cache.length,cache.length,'cache');return cache;}
+    }
+  }
+  const PAGE=2000;
+  const first=await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes&num=${PAGE}&offset=0`).then(r=>r.json());
+  const total=first.meta.total_rows;
+  let cards=[...first.data];
+  onProgress(cards.length,total,'fetching');
+  const pages=[];for(let o=PAGE;o<total;o+=PAGE)pages.push(o);
+  for(let i=0;i<pages.length;i+=4){
+    const batch=pages.slice(i,i+4);
+    const results=await Promise.all(batch.map(offset=>
+      fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes&num=${PAGE}&offset=${offset}`).then(r=>r.json()).catch(()=>({data:[]}))
+    ));
+    results.forEach(r=>{if(r.data)cards=cards.concat(r.data);});
+    onProgress(cards.length,total,'fetching');
+  }
+  try{lsSet(LS.DB_CACHE,cards);lsSet(LS.DB_TS,Date.now());}catch(e){console.warn('Cache write failed (storage full?)',e);}
+  return cards;
+}
+async function searchCardsByName(query){
+  if(!query||query.length<2)return[];
+  try{const r=await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(query)}&misc=yes`);const d=await r.json();return d.data||[];}catch{return[];}
+}
+
+/* ── Toasts (multiple simultaneous) ── */
+let toastId=0;
+function ToastLayer({toasts,remove}){
+  return e('div',{className:'toast-wrap'},toasts.map(t=>e(ToastItem,{key:t.id,toast:t,remove})));
+}
+function ToastItem({toast,remove}){
+  useEffect(()=>{const x=setTimeout(()=>remove(toast.id),2600);return()=>clearTimeout(x)},[]);
+  return e('div',{className:'toast '+toast.type},toast.msg);
+}
+
+/* ════════════════════ APP ════════════════════ */
+function App(){
+  const[allCards,setAllCards]=useState([]);
+  const[loadPct,setLoadPct]=useState(0);const[loadTotal,setLoadTotal]=useState(0);
+  const[loadMode,setLoadMode]=useState('');const[loadDone,setLoadDone]=useState(false);
+  const[view,setView]=useState('cards');
+  const[selCard,setSelCard]=useState(null);const[selCardCtx,setSelCardCtx]=useState({list:[],idx:0,from:'cards'});
+  const[prevView,setPrevView]=useState('cards');
+  const[owned,setOwned]=useState(()=>lsGet(LS.OWN)||{});
+  const[favs,setFavs]=useState(()=>lsGet(LS.FAV)||{});
+  const[wish,setWish]=useState(()=>lsGet(LS.WISH)||{});
+  const[decks,setDecks]=useState(()=>lsGet(LS.DECKS)||[]);
+  const[selDeck,setSelDeck]=useState(null);
+  const[toasts,setToasts]=useState([]);
+  const[search,setSearch]=useState('');
+  const[fType,setFType]=useState('');const[fAttr,setFAttr]=useState('');
+  const[fOwned,setFOwned]=useState(false);const[fFav,setFFav]=useState(false);const[fWish,setFWish]=useState(false);
+  const[disp,setDisp]=useState(60);
+  const[dbStatus,setDbStatus]=useState('ok'); // ok | checking | new
+  const[dbTs,setDbTs]=useState(()=>lsGet(LS.DB_TS));
+  const cardIndex=useRef({});const searchTimer=useRef(null);
+
+  useEffect(()=>{lsSet(LS.OWN,owned)},[owned]);
+  useEffect(()=>{lsSet(LS.FAV,favs)},[favs]);
+  useEffect(()=>{lsSet(LS.WISH,wish)},[wish]);
+  useEffect(()=>{lsSet(LS.DECKS,decks)},[decks]);
+
+  function loadDB(force=false){
+    setLoadDone(false);
+    fetchAllCards((l,t,mode)=>{setLoadPct(l);setLoadTotal(t);setLoadMode(mode);},force)
+      .then(cards=>{
+        const idx={};cards.forEach(c=>{idx[c.id]=c;});
+        cardIndex.current=idx;
+        setAllCards(cards);setLoadDone(true);setDbStatus('ok');setDbTs(lsGet(LS.DB_TS));
+      }).catch(()=>{setLoadDone(true);setDbStatus('ok');});
+  }
+  useEffect(()=>{loadDB();},[]);
+
+  // Background freshness check every hour (silent)
+  useEffect(()=>{
+    if(!loadDone)return;
+    const interval=setInterval(()=>{
+      const ts=lsGet(LS.DB_TS);
+      if(!ts)return;
+      const ageH=(Date.now()-ts)/(1000*3600);
+      if(ageH>DB_STALE_HOURS){setDbStatus('new');}
+    },1000*3600);
+    return()=>clearInterval(interval);
+  },[loadDone]);
+
+  function toast2(msg,type='info'){
+    const id=++toastId;
+    setToasts(p=>[...p,{id,msg,type}]);
+  }
+  function removeToast(id){setToasts(p=>p.filter(t=>t.id!==id));}
+
+  /* Navigation between cards (arrows) */
+  function openCard(card,contextList,contextIdx,from){
+    setSelCard(card);
+    setSelCardCtx({list:contextList||[],idx:contextIdx||0,from:from||view});
+    setPrevView(from||view);
+    setView('detail');
+  }
+  function navCard(dir){
+    const{list,idx}=selCardCtx;
+    const newIdx=idx+dir;
+    if(newIdx<0||newIdx>=list.length)return;
+    const newCard=cardIndex.current[list[newIdx]]||list[newIdx];
+    setSelCard(newCard);
+    setSelCardCtx(p=>({...p,idx:newIdx}));
+  }
+
+  function setOwnCount(id,n){setOwned(p=>{const x={...p};if(n<=0)delete x[id];else x[id]=Math.min(n,99);return x;});}
+  function toggleFav(id){setFavs(p=>{const x={...p};if(x[id])delete x[id];else x[id]=true;return x;});}
+  function toggleWish(id){setWish(p=>{const x={...p};if(x[id])delete x[id];else x[id]=true;return x;});}
+
+  async function searchAndMerge(query){
+    const found=allCards.some(c=>c.name.toLowerCase().includes(query.toLowerCase()));
+    if(!found){
+      const extra=await searchCardsByName(query);
+      if(extra.length>0){const newC=extra.filter(c=>!cardIndex.current[c.id]);if(newC.length>0){newC.forEach(c=>{cardIndex.current[c.id]=c;});setAllCards(p=>[...p,...newC]);}}
+    }
+  }
+  function handleSearch(val){
+    setSearch(val);setDisp(60);
+    clearTimeout(searchTimer.current);
+    if(val.length>=2){searchTimer.current=setTimeout(()=>searchAndMerge(val),600);}
+  }
+
+  const filtered=useMemo(()=>allCards.filter(c=>{
+    if(search&&!c.name.toLowerCase().includes(search.toLowerCase()))return false;
+    if(fType&&!c.type.toLowerCase().includes(fType.toLowerCase()))return false;
+    if(fAttr&&(!c.attribute||c.attribute.toUpperCase()!==fAttr.toUpperCase()))return false;
+    if(fOwned&&!(owned[c.id]>0))return false;
+    if(fFav&&!favs[c.id])return false;
+    if(fWish&&!wish[c.id])return false;
+    return true;
+  }),[allCards,search,fType,fAttr,fOwned,fFav,fWish,owned,favs,wish]);
+
+  function createDeck(name){setDecks(p=>[...p,{id:Date.now(),name,cards:[]}]);toast2('Deck "'+name+'" créé !','success');}
+  function deleteDeck(id){setDecks(p=>p.filter(d=>d.id!==id));toast2('Deck supprimé');}
+  function renameDeck(id,name){setDecks(p=>p.map(d=>d.id===id?{...d,name}:d));}
+  function addCardToDeck(deckId,card,requestedZone){
+    const z=requestedZone==='side'?'side':(isExtraDeck(card)?'extra':(requestedZone||'main'));
+    let added=false,forced=false;
+    setDecks(p=>p.map(d=>{
+      if(d.id!==deckId)return d;
+      const cnt=d.cards.filter(c=>c.id===card.id&&c.zone===z).length;
+      if(cnt>=3)return d;
+      added=true;
+      if(requestedZone&&requestedZone!=='side'&&requestedZone!==z)forced=true;
+      const img=(card.card_images&&card.card_images[0]&&card.card_images[0].image_url_small)||'';
+      return{...d,cards:[...d.cards,{id:card.id,name:card.name,img,zone:z}]};
+    }));
+    if(added){if(forced)toast2(card.name+' → Extra Deck (auto)','info');else toast2(card.name+' → '+ZONE_LABELS[z],'success');}
+    else toast2('Déjà 3 exemplaires','info');
+    return added;
+  }
+  function moveCardZone(deckId,globalIdx,targetZone){
+    setDecks(p=>p.map(d=>{
+      if(d.id!==deckId)return d;
+      const card=d.cards[globalIdx];if(!card||card.zone===targetZone)return d;
+      const cnt=d.cards.filter((c,i)=>i!==globalIdx&&c.id===card.id&&c.zone===targetZone).length;
+      if(cnt>=3)return d;
+      return{...d,cards:d.cards.map((c,i)=>i===globalIdx?{...c,zone:targetZone}:c)};
+    }));
+    toast2('Déplacée → '+ZONE_LABELS[targetZone],'success');
+  }
+  function removeFromDeck(deckId,idx){setDecks(p=>p.map(d=>d.id!==deckId?d:{...d,cards:d.cards.filter((_,i)=>i!==idx)}));}
+
+  const ownC=Object.keys(owned).length,favC=Object.keys(favs).length,wishC=Object.keys(wish).length;
+
+  if(!loadDone){
+    const pct=loadTotal>0?Math.round(loadPct/loadTotal*100):0;
+    const fromCache=loadMode==='cache';
+    return e('div',{id:'root'},
+      e('div',{className:'loader-full'},
+        e('div',{className:'spin'}),
+        e('div',{className:'loader-title'},'YuGiOh! Collection'),
+        e('div',{className:'prog-wrap'},e('div',{className:'prog-fill',style:{width:(fromCache?100:pct)+'%'}})),
+        e('div',{style:{fontFamily:'var(--ff-b)',fontSize:'.78rem',fontWeight:700,color:'var(--lapis)'}},
+          fromCache?'Chargement depuis le cache…':loadPct.toLocaleString('fr-FR')+' / '+(loadTotal||'?').toLocaleString('fr-FR')+' cartes'),
+        e('div',{className:'loader-sub'},fromCache?'Données en cache, démarrage rapide…':'Téléchargement de la base complète…')
+      )
+    );
+  }
+
+  const dbAgeStr=dbTs?new Date(dbTs).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+
+  return e('div',{id:'root'},
+    e(Header,{view,setView,ownC,favC,wishC,total:allCards.length,decksN:decks.length,dbStatus,dbAgeStr,onRefresh:()=>loadDB(true)}),
+    e('div',{className:'main'},
+      view==='cards'?e(CardsView,{cards:filtered,allCards,owned,favs,wish,search,handleSearch,fType,setFType,fAttr,setFAttr,fOwned,setFOwned,fFav,setFFav,fWish,setFWish,disp,setDisp,openCard,setOwnCount,toggleFav,toggleWish,decks,addCardToDeck}):
+      view==='wishlist'?e(WishlistView,{allCards,cardIndex:cardIndex.current,wish,owned,favs,toggleWish,toggleFav,setOwnCount,openCard,decks,addCardToDeck}):
+      view==='detail'&&selCard?e(CardDetail,{card:selCard,selCardCtx,navCard,owned,favs,wish,decks,setOwnCount,toggleFav,toggleWish,addCardToDeck,setView,prevView,toast2,cardIndex:cardIndex.current}):
+      view==='decks'?e(DecksView,{decks,createDeck,deleteDeck,setSelDeck,setView}):
+      view==='deckdetail'&&selDeck!=null?e(DeckDetailView,{deck:decks.find(d=>d.id===selDeck),renameDeck,removeFromDeck,moveCardZone,addCardToDeck,setView,allCards,cardIndex:cardIndex.current,openCard,searchCardsByName,toast2}):null
+    ),
+    e(ToastLayer,{toasts,remove:removeToast})
+  );
+}
+
+/* ── HEADER ── */
+function Header({view,setView,ownC,favC,wishC,total,decksN,dbStatus,dbAgeStr,onRefresh}){
+  return e('header',{className:'hdr'},
+    e('div',{className:'hdr-logo'},'YuGiOh! Collection Manager'),
+    e('span',{className:'hdr-sub'},'Gestionnaire de cartes & decks — Version Française'),
+    e('nav',{className:'nav'},
+      e('button',{className:'nav-btn'+(view==='cards'||view==='detail'?' act':''),onClick:()=>setView('cards')},'⚔ Collection'),
+      e('button',{className:'nav-btn'+(view==='wishlist'?' act':''),onClick:()=>setView('wishlist'),style:{color:view==='wishlist'?'var(--ebony)':'var(--wish)',borderColor:view==='wishlist'?'var(--ebony)':'var(--wish)'}},'✦ Wishlist ('+wishC+')'),
+      e('button',{className:'nav-btn'+(view==='decks'||view==='deckdetail'?' act':''),onClick:()=>setView('decks')},'📦 Mes Decks')
+    ),
+    e('div',{className:'hdr-stats'},
+      e('div',{className:'sp'},e('b',null,total.toLocaleString('fr-FR')),' cartes'),
+      e('div',{className:'sp'},'Possédées : ',e('b',null,ownC)),
+      e('div',{className:'sp'},'Favoris : ',e('b',null,favC)),
+      e('div',{className:'sp'},'Wishlist : ',e('b',null,wishC)),
+      e('div',{className:'sp'},'Decks : ',e('b',null,decksN)),
+      e('div',{className:'sp',style:{cursor:'pointer'},onClick:()=>{if(dbStatus==='new')onRefresh();}},
+        e('span',{className:'upd-dot '+(dbStatus==='checking'?'checking':dbStatus==='new'?'new':'ok')}),
+        dbStatus==='new'?e('span',{style:{color:'var(--red)',fontWeight:700}},'MAJ dispo — Cliquer'):
+        e('span',null,'BDD : ',e('b',null,dbAgeStr))
+      )
+    )
+  );
+}
+
+/* ── CARDS VIEW ── */
+function CardsView({cards,owned,favs,wish,search,handleSearch,fType,setFType,fAttr,setFAttr,fOwned,setFOwned,fFav,setFFav,fWish,setFWish,disp,setDisp,openCard,setOwnCount,toggleFav,toggleWish,decks,addCardToDeck}){
+  const shown=cards.slice(0,disp);
+  const cardIds=cards.map(c=>c.id);
+  return e('div',null,
+    e('div',{className:'srch-hdr'},
+      e('h1',{className:'view-title'},'Toutes les Cartes'),
+      e('div',{className:'filters'},
+        e('div',{className:'si-wrap'},
+          e('span',{className:'si-icon'},'⚔'),
+          e('input',{className:'inp si',type:'text',placeholder:'Rechercher… (Kewl Tune, Dragon Blanc…)',value:search,onChange:ev=>handleSearch(ev.target.value)})
+        ),
+        e('select',{className:'fsel',value:fType,onChange:ev=>setFType(ev.target.value)},
+          e('option',{value:''},'Tous types'),
+          [['Normal Monster','Monstre Normal'],['Effect Monster','Monstre Effet'],['Fusion Monster','Fusion'],['Ritual Monster','Rituel'],['Synchro Monster','Synchro'],['XYZ Monster','Xyz'],['Link Monster','Link'],['Pendulum','Pendule'],['Spell Card','Magie'],['Trap Card','Piège']
+          ].map(([v,l])=>e('option',{key:v,value:v},l))
+        ),
+        e('select',{className:'fsel',value:fAttr,onChange:ev=>setFAttr(ev.target.value)},
+          e('option',{value:''},'Tous attributs'),
+          [['DARK','Ténèbres'],['LIGHT','Lumière'],['FIRE','Feu'],['WATER','Eau'],['EARTH','Terre'],['WIND','Vent'],['DIVINE','Divin']].map(([v,l])=>e('option',{key:v,value:v},l))
+        ),
+        e('label',{className:'fck'},e('input',{type:'checkbox',checked:fOwned,onChange:ev=>setFOwned(ev.target.checked)}),' ✓ Possédées'),
+        e('label',{className:'fck'},e('input',{type:'checkbox',checked:fFav,onChange:ev=>setFFav(ev.target.checked)}),' ★ Favoris'),
+        e('label',{className:'fck',style:{borderColor:fWish?'var(--wish)':'',color:fWish?'var(--wish)':''}},
+          e('input',{type:'checkbox',checked:fWish,onChange:ev=>setFWish(ev.target.checked)}),' ✦ Wishlist')
+      ),
+      e('p',{className:'res-info'},cards.length.toLocaleString('fr-FR'),' carte(s) — ',Math.min(disp,cards.length),' affichées')
+    ),
+    e('div',{className:'card-grid'},
+      shown.map((c,i)=>e(CardThumb,{key:c.id,card:c,
+        ownCount:owned[c.id]||0,isFav:!!favs[c.id],isWish:!!wish[c.id],
+        onClick:()=>openCard(c,cardIds,i,'cards'),
+        onOwnInc:ev=>{ev.stopPropagation();setOwnCount(c.id,(owned[c.id]||0)+1)},
+        onOwnDec:ev=>{ev.stopPropagation();setOwnCount(c.id,Math.max(0,(owned[c.id]||0)-1))},
+        onFav:ev=>{ev.stopPropagation();toggleFav(c.id)},
+        onWish:ev=>{ev.stopPropagation();toggleWish(c.id)},
+        decks,addCardToDeck}))
+    ),
+    disp<cards.length&&e('div',{className:'load-more'},e('button',{className:'btn btn-lapis',onClick:()=>setDisp(d=>d+60)},'Charger 60 cartes de plus'))
+  );
+}
+
+/* ── CARD THUMB ── */
+const CardThumb=memo(function CT({card,ownCount,isFav,isWish,onClick,onOwnInc,onOwnDec,onFav,onWish,decks,addCardToDeck}){
+  const[showDP,setShowDP]=useState(false);
+  const[dpZone,setDpZone]=useState(()=>autoZone(card));
+  const img=card.card_images&&card.card_images[0]&&card.card_images[0].image_url_small;
+  const extraType=isExtraDeck(card);
+  return e('div',{className:'ci',onClick:ev=>{if(!showDP)onClick(ev)}},
+    img?e('img',{src:img,alt:card.name,loading:'lazy'}):e('div',{className:'ci-no-img'},card.name),
+    e('div',{className:'bwr'},
+      ownCount>0?e('div',{className:'bdg b-own'},'✓'):e('div',{className:'bdg b-no'},'○'),
+      ownCount>0&&e('div',{className:'bdg b-cnt'},ownCount+'×')
+    ),
+    e('div',{className:'bwl'},
+      isFav&&e('div',{className:'bdg b-fav'},'★'),
+      isWish&&e('div',{className:'bdg b-wish'},'✦')
+    ),
+    e('div',{className:'ci-q',onClick:ev=>ev.stopPropagation()},
+      e('div',{className:'ci-q-name'},card.name),
+      e('div',{className:'cs-row'},
+        e('button',{className:'cs-b',onClick:onOwnDec},'−'),e('span',{className:'cs-n'},ownCount),e('button',{className:'cs-b',onClick:onOwnInc},'+'),e('span',{className:'cs-l'},'ex.')
+      ),
+      e('div',{className:'qrow',style:{marginTop:'2px'}},
+        e('button',{className:'qb qb-fav '+(isFav?'qb-on':''),onClick:onFav},isFav?'★':'☆ Favori'),
+        e('button',{className:'qb qb-wish '+(isWish?'qb-on':''),onClick:onWish},isWish?'✦ Wish':'✦ Wish'),
+        e('button',{className:'qb qb-deck',onClick:()=>setShowDP(v=>!v)},showDP?'✕':'+ Deck')
+      ),
+      showDP&&e('div',{className:'mdp'},
+        e('div',{className:'mdp-zones'},
+          ['main','extra','side'].map(z=>{
+            const dis=extraType&&z==='main';
+            return e('button',{key:z,className:'mdp-z'+(dpZone===z?' on':''),onClick:()=>!dis&&setDpZone(z),style:{opacity:dis?.3:1}},{main:'Main',extra:'Extra',side:'Side'}[z]);
+          })
+        ),
+        decks.length===0?e('div',{className:'mdp-e'},'Créez un deck !'):
+        decks.map(d=>e('button',{key:d.id,className:'mdp-d',onClick:()=>{addCardToDeck(d.id,card,dpZone);setShowDP(false)}},d.name))
+      )
+    )
+  );
+});
+
+/* ── WISHLIST VIEW ── */
+function WishlistView({allCards,cardIndex,wish,owned,favs,toggleWish,toggleFav,setOwnCount,openCard,decks,addCardToDeck}){
+  const wishCards=useMemo(()=>Object.keys(wish).map(id=>cardIndex[id]).filter(Boolean),[wish,cardIndex]);
+  const wishIds=wishCards.map(c=>c.id);
+  return e('div',null,
+    e('div',{className:'view-hdr'},
+      e('h1',{className:'view-title',style:{'-webkit-text-fill-color':'var(--wish)',color:'var(--wish)'}},'✦ Ma Wishlist'),
+      e('div',{style:{fontFamily:'var(--ff-l)',fontSize:'.56rem',letterSpacing:'.12em',textTransform:'uppercase',color:'var(--muted)'}},'Cartes que je souhaite obtenir')
+    ),
+    wishCards.length===0?
+      e('div',{className:'wish-empty-tip'},
+        e('div',{style:{fontSize:'2rem',marginBottom:'.5rem'}},'✦'),
+        e('div',null,'Votre wishlist est vide.'),
+        e('div',{style:{fontFamily:'var(--ff-b)',marginTop:'.35rem',fontSize:'.75rem',color:'var(--muted)'}},'Survolez une carte et cliquez ✦ Wish pour l\'ajouter.')
+      ):
+    e('div',null,
+      e('div',{style:{fontFamily:'var(--ff-l)',fontSize:'.54rem',letterSpacing:'.13em',textTransform:'uppercase',color:'var(--muted)',marginBottom:'.9rem'}},wishCards.length+' carte(s) dans votre wishlist'),
+      e('div',{className:'card-grid'},
+        wishCards.map((c,i)=>e(CardThumb,{key:c.id,card:c,
+          ownCount:owned[c.id]||0,isFav:!!favs[c.id],isWish:true,
+          onClick:()=>openCard(c,wishIds,i,'wishlist'),
+          onOwnInc:ev=>{ev.stopPropagation();setOwnCount(c.id,(owned[c.id]||0)+1)},
+          onOwnDec:ev=>{ev.stopPropagation();setOwnCount(c.id,Math.max(0,(owned[c.id]||0)-1))},
+          onFav:ev=>{ev.stopPropagation();toggleFav(c.id)},
+          onWish:ev=>{ev.stopPropagation();toggleWish(c.id)},
+          decks,addCardToDeck}))
+      )
+    )
+  );
+}
+
+/* ── CARD DETAIL ── */
+function CardDetail({card,selCardCtx,navCard,owned,favs,wish,decks,setOwnCount,toggleFav,toggleWish,addCardToDeck,setView,prevView,toast2,cardIndex}){
+  const[showPicker,setShowPicker]=useState(false);
+  const[pZone,setPZone]=useState(()=>autoZone(card));
+  const mainScrollRef=useRef(null);
+
+  // Keyboard navigation
+  useEffect(()=>{
+    function onKey(e){
+      if(e.key==='ArrowLeft')navCard(-1);
+      else if(e.key==='ArrowRight')navCard(1);
+      else if(e.key==='Escape'){setView(prevView);}
+    }
+    window.addEventListener('keydown',onKey);
+    return()=>window.removeEventListener('keydown',onKey);
+  },[selCardCtx]);
+
+  // Don't scroll to top on card change — just update content in place
+  const img=card.card_images&&card.card_images[0]&&card.card_images[0].image_url;
+  const ownC=owned[card.id]||0;const isFav=!!favs[card.id];const isWish=!!wish[card.id];
+  const year=getYear(card);
+  const isMon=card.type&&!card.type.includes('Spell')&&!card.type.includes('Trap');
+  const extraType=isExtraDeck(card);
+  const{list,idx}=selCardCtx;
+  const canPrev=idx>0;const canNext=idx<list.length-1;
+
+  return e('div',{className:'cd-wrap'},
+    e('button',{className:'back-btn',onClick:()=>setView(prevView||'cards')},'← Retour'),
+    /* Arrow navigation bar */
+    e('div',{className:'cd-nav'},
+      e('button',{className:'arr-btn',disabled:!canPrev,onClick:()=>navCard(-1),title:'Carte précédente (←)'},'←'),
+      e('div',{className:'cd-nav-info'},
+        list.length>0?e('span',null,(idx+1).toLocaleString('fr-FR'),' / ',list.length.toLocaleString('fr-FR')):null,
+        e('div',{style:{marginTop:'.15rem',fontSize:'.48rem',color:'var(--muted)',fontFamily:'var(--ff-l)',letterSpacing:'.1em',textTransform:'uppercase'}},'← → ou flèches clavier')
+      ),
+      e('button',{className:'arr-btn',disabled:!canNext,onClick:()=>navCard(1),title:'Carte suivante (→)'},'→')
+    ),
+    e('div',{className:'cd-grid'},
+      e('div',null,
+        img&&e('img',{className:'cd-img',src:img,alt:card.name}),
+        e('div',{className:'cd-actions'},
+          e('div',{className:'panel own-step'},
+            e('span',{className:'own-lbl'},'Exemplaires'),
+            e('div',{className:'own-ctrls'},
+              e('button',{className:'btn btn-sm',onClick:()=>setOwnCount(card.id,Math.max(0,ownC-1))},'−'),
+              e('span',{className:'own-n'},ownC),
+              e('button',{className:'btn btn-sm btn-gold',onClick:()=>setOwnCount(card.id,ownC+1)},'+')
+            )
+          ),
+          extraType&&e('div',{className:'zone-badge-inline'},'⚡ Extra Deck automatique'),
+          e('button',{className:'btn '+(isFav?'btn-gold':''),style:isFav?{}:{borderColor:'var(--gold-dk)',color:'var(--gold-dk)'},
+            onClick:()=>{toggleFav(card.id);toast2(isFav?'Retiré des favoris':'Favori ★','success')}},isFav?'★ Favori':'☆ Ajouter aux favoris'),
+          e('button',{className:'btn btn-wish'+(isWish?' on':''),onClick:()=>{toggleWish(card.id);toast2(isWish?'Retiré de la wishlist':'Ajouté à la wishlist ✦','wish')}},isWish?'✦ Dans la wishlist':'✦ Ajouter à la wishlist'),
+          e('button',{className:'btn btn-lapis',onClick:()=>setShowPicker(v=>!v)},'+ Ajouter à un deck'),
+          showPicker&&e('div',{className:'dpkr'},
+            e('div',{className:'dpkr-title'},'Zone de destination'),
+            e('div',{className:'dpkr-tabs'},
+              ['main','extra','side'].map(z=>{const dis=extraType&&z==='main';return e('button',{key:z,className:'dp-tab'+(pZone===z?' on':''),onClick:()=>!dis&&setPZone(z),style:{opacity:dis?.35:1}},ZONE_LABELS[z])})
+            ),
+            decks.length===0?e('p',{style:{fontFamily:'var(--ff-b)',fontSize:'.8rem',color:'var(--muted)'}},'Aucun deck.'):
+            decks.map(d=>{const cnt=d.cards.filter(c=>c.id===card.id&&c.zone===pZone).length;
+              return e('div',{key:d.id,className:'dp-opt',onClick:()=>{if(cnt<3){addCardToDeck(d.id,card,pZone);setShowPicker(false);}}},
+                e('span',{className:'dp-opt-n'},d.name),e('span',{className:'dp-opt-c'},cnt+'/3'));})
+          )
+        )
+      ),
+      e('div',null,
+        e('h2',{className:'cd-name'},card.name),
+        e('div',{className:'cd-tags'},
+          e('span',{className:'ttag '+typeClass(card.type)},frType(card.type)),
+          card.attribute&&e('span',{className:attrClass(card.attribute)},card.attribute),
+          card.race&&e('span',{className:'ttag',style:{background:'rgba(26,26,26,.06)',border:'1px solid rgba(26,26,26,.18)',color:'var(--muted-lt)'}},card.race)
+        ),
+        e('div',{className:'panel',style:{padding:'.82rem .9rem',marginBottom:'.6rem'}},
+          e('table',{className:'meta-tbl'},e('tbody',null,
+            isMon&&card.level!=null&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'Niveau'),e('td',{className:'m-v lv'},e('span',{className:'stars'},'★'.repeat(Math.min(card.level,12)))+(card.level>12?' ('+card.level+')':''))),
+            isMon&&card.linkval!=null&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'Lien'),e('td',{className:'m-v lv'},'LINK-'+card.linkval)),
+            isMon&&card.atk!=null&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'ATK'),e('td',{className:'m-v atk'},card.atk)),
+            isMon&&card.def!=null&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'DEF'),e('td',{className:'m-v def'},card.def)),
+            isMon&&card.scale!=null&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'Échelle'),e('td',{className:'m-v'},card.scale)),
+            year&&e('tr',{className:'m-tr'},e('td',{className:'m-l'},'1ʳᵉ sortie'),e('td',{className:'m-v'},year))
+          ))
+        ),
+        card.desc&&e('div',{className:'eff-box'},e('div',{className:'eff-lbl'},'Effet / Description'),e('div',{className:'eff-txt'},card.desc)),
+        card.card_sets&&card.card_sets.length>0&&e('div',{className:'sets-box'},
+          e('div',{className:'sets-lbl'},'Sets ('+card.card_sets.length+')'),
+          e('div',null,...card.card_sets.slice(0,32).map(s=>e('span',{key:s.set_code+s.set_rarity,className:'set-p',title:s.set_name},s.set_code)))
+        )
+      )
+    )
+  );
+}
+
+/* ── DECKS LIST ── */
+function DecksView({decks,createDeck,deleteDeck,setSelDeck,setView}){
+  const[name,setName]=useState('');const[form,setForm]=useState(false);
+  function submit(){if(!name.trim())return;createDeck(name.trim());setName('');setForm(false);}
+  return e('div',null,
+    e('div',{className:'view-hdr'},
+      e('h1',{className:'view-title'},'Mes Decks'),
+      e('button',{className:'btn btn-gold',onClick:()=>setForm(v=>!v)},'+ Nouveau Deck')
+    ),
+    form&&e('div',{className:'new-dk-form'},
+      e('div',{className:'form-title'},'Nom du nouveau deck'),
+      e('div',{className:'form-row'},
+        e('input',{className:'inp',style:{flex:1},type:'text',placeholder:'Ex : Kewl Tune, Dragon Blanc…',value:name,onChange:ev=>setName(ev.target.value),onKeyDown:ev=>ev.key==='Enter'&&submit()}),
+        e('button',{className:'btn btn-gold',onClick:submit},'Créer')
+      )
+    ),
+    decks.length===0?e('div',{className:'empty'},e('div',{className:'empty-icon'},'📦'),e('p',{className:'empty-txt'},'Aucun deck créé')):
+    e('div',{className:'deck-grid'},decks.map(d=>{
+      const main=d.cards.filter(c=>c.zone==='main').length;const extra=d.cards.filter(c=>c.zone==='extra').length;const side=d.cards.filter(c=>c.zone==='side').length;
+      return e('div',{key:d.id,className:'dk-card',onClick:()=>{setSelDeck(d.id);setView('deckdetail')}},
+        e('div',{className:'dk-name'},d.name),
+        e('div',{className:'dk-meta'},
+          e('span',{className:'dk-mi'},'Main : '+main),e('span',{className:'dk-mi'},'Extra : '+extra),
+          side>0&&e('span',{className:'dk-mi'},'Side : '+side),
+          e('span',{className:'dk-mi'},new Date(d.id).toLocaleDateString('fr-FR'))
+        ),
+        e('div',{className:'dk-act',onClick:ev=>ev.stopPropagation()},
+          e('button',{className:'btn btn-sm btn-red',onClick:ev=>{ev.stopPropagation();if(confirm('Supprimer "'+d.name+'" ?'))deleteDeck(d.id)}},'Supprimer')
+        )
+      );
+    }))
+  );
+}
+
+/* ── DECK DETAIL ── */
+function DeckDetailView({deck,renameDeck,removeFromDeck,moveCardZone,addCardToDeck,setView,allCards,cardIndex,openCard,searchCardsByName,toast2}){
+  const[name,setName]=useState(deck?deck.name:'');
+  const[addSearch,setAddSearch]=useState('');const[addZone,setAddZone]=useState('main');
+  const[showAdd,setShowAdd]=useState(false);const[addResults,setAddResults]=useState([]);const[searching,setSearching]=useState(false);
+  const searchRef=useRef(null);
+
+  useEffect(()=>{if(deck)setName(deck.name)},[deck&&deck.id]);
+  if(!deck)return e('div',null,'Deck introuvable');
+
+  async function handleAddSearch(val){
+    setAddSearch(val);clearTimeout(searchRef.current);
+    if(val.length<2){setAddResults([]);return;}
+    setSearching(true);
+    searchRef.current=setTimeout(async()=>{
+      let local=allCards.filter(c=>c.name.toLowerCase().includes(val.toLowerCase())).slice(0,25);
+      if(local.length<5){const api=await searchCardsByName(val);const kn=new Set(local.map(c=>c.id));api.forEach(c=>{if(!kn.has(c.id))local.push(c);});}
+      setAddResults(local.slice(0,25));setSearching(false);
+    },400);
+  }
+  function effectiveZone(card){return addZone==='side'?'side':(isExtraDeck(card)?'extra':addZone);}
+  function handleRename(ev){const n=ev.target.value;setName(n);renameDeck(deck.id,n);}
+
+  function groupByType(cards){
+    const g={};
+    cards.forEach(c=>{const full=cardIndex[c.id];const grp=typeGroup(full?full.type:'');if(!g[grp])g[grp]=[];g[grp].push(c);});
+    return g;
+  }
+  const mainC=deck.cards.filter(c=>c.zone==='main');
+  const extraC=deck.cards.filter(c=>c.zone==='extra');
+  const sideC=deck.cards.filter(c=>c.zone==='side');
+
+  // Build deck card id list for arrow navigation
+  const deckCardIds=useMemo(()=>[...mainC,...extraC,...sideC].map(c=>c.id),[deck.cards]);
+
+  function DeckCardItem({card,globalIdx,deckCardList,deckListIdx}){
+    const full=cardIndex[card.id];const extraType=full&&isExtraDeck(full);
+    const targets=['main','extra','side'].filter(z=>z!==card.zone&&!(extraType&&z==='main'));
+    return e('div',{className:'dci',onClick:()=>full&&openCard(full,deckCardIds,deckListIdx,'deckdetail')},
+      e('img',{src:card.img||'',alt:card.name,loading:'lazy'}),
+      e('button',{className:'dci-rm',onClick:ev=>{ev.stopPropagation();removeFromDeck(deck.id,globalIdx)}},'×'),
+      e('div',{className:'dci-tray',onClick:ev=>ev.stopPropagation()},
+        targets.length>0&&e('div',{className:'dci-tray-lbl'},'Déplacer'),
+        e('div',{className:'dci-mv-row'},
+          targets.map(z=>e('button',{key:z,className:'mv-btn mv-'+z,onClick:ev=>{ev.stopPropagation();moveCardZone(deck.id,globalIdx,z)}},{main:'↑ Main',extra:'↑ Extra',side:'→ Side'}[z]))
+        )
+      )
+    );
+  }
+
+  function ZoneSection({label,cards,bc,zone}){
+    const g=groupByType(cards);const ord=TYPE_ORDER.filter(k=>g[k]&&g[k].length>0);
+    // Compute deckListIdx for each card relative to full deckCardIds
+    const allDeckOrderedCards=[...mainC,...extraC,...sideC];
+    return e('div',{className:'dk-zone zone-'+zone},
+      e('div',{className:'dk-zone-hdr'},
+        e('div',{className:'dz-title'},label),e('span',{className:'zone-badge '+(bc||'')},cards.length)
+      ),
+      cards.length===0?e('div',{className:'empty',style:{padding:'.7rem',minHeight:'unset'}},e('p',{className:'empty-txt'},'Aucune carte')):
+      ord.map(grp=>e('div',{key:grp,style:{marginBottom:'.9rem'}},
+        e('div',{className:'tg-lbl'},grp+' ('+g[grp].length+')'),
+        e('div',{className:'dk-card-list'},
+          g[grp].map((c,i)=>{
+            const globalIdx=deck.cards.indexOf(c);
+            const deckListIdx=allDeckOrderedCards.indexOf(c);
+            return e(DeckCardItem,{key:globalIdx+'_'+i,card:c,globalIdx,deckListIdx});
+          })
+        )
+      ))
+    );
+  }
+
+  return e('div',null,
+    e('button',{className:'back-btn',onClick:()=>setView('decks')},'← Retour aux decks'),
+    e('div',{style:{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'.85rem',flexWrap:'wrap'}},
+      e('input',{className:'dk-name-edit',value:name,onChange:handleRename}),
+      e('button',{className:'btn btn-gold btn-sm',onClick:()=>setShowAdd(v=>!v)},showAdd?'✕ Fermer':'+ Ajouter des cartes')
+    ),
+    e('div',{className:'dk-stat-row'},
+      e('div',{className:'sp'},'Main : ',e('b',null,mainC.length)),e('div',{className:'sp'},'Extra : ',e('b',null,extraC.length)),
+      e('div',{className:'sp'},'Side : ',e('b',null,sideC.length)),e('div',{className:'sp'},'Total : ',e('b',null,deck.cards.length)),
+      e('div',{className:'sp'},'Créé le ',e('b',null,new Date(deck.id).toLocaleDateString('fr-FR')))
+    ),
+    showAdd&&e('div',{className:'add-panel'},
+      e('div',{className:'add-panel-title'},'Ajouter une carte au deck'),
+      e('div',{className:'add-zone-row'},
+        e('span',{style:{fontFamily:'var(--ff-l)',fontSize:'.52rem',letterSpacing:'.1em',textTransform:'uppercase',color:'var(--muted)',alignSelf:'center'}},'Zone :'),
+        ['main','extra','side'].map(z=>e('button',{key:z,className:'btn btn-sm'+(addZone===z?' btn-lapis':''),onClick:()=>setAddZone(z)},ZONE_LABELS[z]))
+      ),
+      e('input',{className:'inp',style:{width:'100%'},type:'text',placeholder:'Tapez un nom de carte (min. 2 car.)…',value:addSearch,onChange:ev=>handleAddSearch(ev.target.value)}),
+      searching&&e('p',{style:{fontFamily:'var(--ff-l)',fontSize:'.52rem',color:'var(--muted)',padding:'.35rem 0',letterSpacing:'.1em',textTransform:'uppercase'}},'Recherche…'),
+      addResults.length>0&&e('div',{className:'add-results'},
+        addResults.map(c=>{
+          const ez=effectiveZone(c);const cnt=deck.cards.filter(dc=>dc.id===c.id&&dc.zone===ez).length;
+          const img=c.card_images&&c.card_images[0]&&c.card_images[0].image_url_small;const isX=isExtraDeck(c);
+          return e('div',{key:c.id,className:'add-item'},
+            img&&e('img',{className:'add-img',src:img,alt:c.name,loading:'lazy'}),
+            e('div',{style:{flex:1,minWidth:0}},
+              e('div',{className:'add-name'},c.name),
+              e('div',{className:'add-type'},frType(c.type),isX&&e('span',{className:'add-extra-note'},'→ Extra auto'))
+            ),
+            e('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexShrink:0}},
+              e('span',{style:{fontFamily:'var(--ff-b)',fontSize:'.68rem',color:'var(--muted)',fontWeight:600}},cnt+'/3'),
+              e('button',{className:'btn btn-sm btn-lapis',disabled:cnt>=3,onClick:()=>addCardToDeck(deck.id,c,addZone)},'+ Ajouter')
+            )
+          );
+        })
+      ),
+      addSearch.length>=2&&!searching&&addResults.length===0&&e('p',{style:{fontFamily:'var(--ff-b)',fontSize:'.8rem',color:'var(--muted)',padding:'.4rem 0'}},'Aucun résultat pour "'+addSearch+'"')
+    ),
+    e(ZoneSection,{label:'Main Deck',cards:mainC,bc:'',zone:'main'}),
+    e(ZoneSection,{label:'Extra Deck',cards:extraC,bc:'extra',zone:'extra'}),
+    e(ZoneSection,{label:'Side Deck',cards:sideC,bc:'side',zone:'side'})
+  );
+}
+
+ReactDOM.render(e(App,null),document.getElementById('root'));
+
+
+</script>
+
+<!-- Gestes swipe mobile -->
+<script>
+
+(function(){
+  let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+  const MIN_SWIPE = 60, MAX_VERTICAL = 80, MAX_TIME = 400;
+
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+    // Only trigger on horizontal swipe in card detail view
+    const detailWrap = document.querySelector('.cd-wrap');
+    if (!detailWrap) return;
+    if (Math.abs(dx) < MIN_SWIPE) return;
+    if (Math.abs(dy) > MAX_VERTICAL) return;
+    if (dt > MAX_TIME) return;
+    // Find and click the appropriate arrow button
+    const btns = detailWrap.querySelectorAll('.arr-btn');
+    if (btns.length < 2) return;
+    const leftBtn = btns[0], rightBtn = btns[1];
+    if (dx > 0 && !leftBtn.disabled) {
+      leftBtn.click();
+      showSwipeIndicator('←');
+    } else if (dx < 0 && !rightBtn.disabled) {
+      rightBtn.click();
+      showSwipeIndicator('→');
+    }
+  }, { passive: true });
+
+  function showSwipeIndicator(dir) {
+    const el = document.createElement('div');
+    Object.assign(el.style, {
+      position: 'fixed', top: '50%', left: '50%',
+      transform: 'translate(-50%,-50%)',
+      background: 'rgba(14,76,146,.85)', color: '#FFD700',
+      fontFamily: "'Cinzel',serif", fontSize: '2rem', fontWeight: '700',
+      padding: '.5rem 1rem', borderRadius: '12px',
+      pointerEvents: 'none', zIndex: '9998',
+      animation: 'swipeFlash .35s ease forwards'
+    });
+    el.textContent = dir;
+    const style = document.createElement('style');
+    style.textContent = '@keyframes swipeFlash{0%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}}';
+    document.head.appendChild(style);
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 400);
+  }
+})();
+
+</script>
+
+<!-- Service Worker (fichier réel, fonctionne sur iOS Safari) -->
+<script>
+(function() {
+  if (!('serviceWorker' in navigator)) return;
+
+  navigator.serviceWorker.register('./sw.js', { scope: './' })
+    .then(reg => {
+      console.log('[PWA] Service Worker enregistré :', reg.scope);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            console.log('[PWA] Mise à jour disponible');
+          }
+        });
+      });
+    })
+    .catch(err => console.warn('[PWA] SW échoué :', err));
+
+  // ── Bannière installation Android Chrome ──
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', ev => {
+    ev.preventDefault();
+    deferredPrompt = ev;
+    showInstallBanner();
+  });
+
+  function showInstallBanner() {
+    if (document.getElementById('pwa-banner')) return;
+    const style = document.createElement('style');
+    style.textContent = '@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}';
+    document.head.appendChild(style);
+    const banner = document.createElement('div');
+    banner.id = 'pwa-banner';
+    Object.assign(banner.style, {
+      position:'fixed', bottom:'0', left:'0', right:'0', zIndex:'99999',
+      background:'#FAF6EE', borderTop:'2px solid #1A1A1A',
+      boxShadow:'0 -4px 0 #1A1A1A', padding:'.75rem 1rem',
+      display:'flex', alignItems:'center', gap:'.75rem', flexWrap:'wrap',
+      fontFamily:"'Cinzel',serif", animation:'slideUp .3s ease',
+      paddingBottom:'calc(.75rem + env(safe-area-inset-bottom, 0px))'
+    });
+    banner.innerHTML = `
+      <svg width="36" height="36" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+        <rect width="512" height="512" rx="80" fill="#0E4C92"/>
+        <polygon points="256,60 296,170 416,170 320,238 356,348 256,280 156,348 192,238 96,170 216,170" fill="#FFD700"/>
+      </svg>
+      <div style="flex:1">
+        <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#0E4C92">Installer l'application</div>
+        <div style="font-family:Inter,sans-serif;font-size:.75rem;color:#7A7A7A;margin-top:.15rem">Ajouter YGO Collection à l'écran d'accueil</div>
+      </div>
+      <button id="pwa-install-btn" style="background:#FFD700;border:2px solid #1A1A1A;border-radius:50px;padding:.42rem 1rem;font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 3px 0 #1A1A1A">+ Installer</button>
+      <button id="pwa-close-btn" style="background:none;border:none;cursor:pointer;font-size:1.2rem;color:#7A7A7A;padding:.2rem">✕</button>
+    `;
+    document.body.appendChild(banner);
+    document.getElementById('pwa-install-btn').onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      banner.remove();
+    };
+    document.getElementById('pwa-close-btn').onclick = () => banner.remove();
+  }
+
+  // ── Hint iOS/iPadOS (Safari ne déclenche pas beforeinstallprompt) ──
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = window.matchMedia('(display-mode:standalone)').matches ||
+                       window.navigator.standalone;
+  if (isIOS && !isStandalone && !sessionStorage.getItem('ygo_ios_hint_shown')) {
+    sessionStorage.setItem('ygo_ios_hint_shown', '1');
+    setTimeout(() => {
+      const style2 = document.createElement('style');
+      style2.textContent = `
+        #ios-hint { animation: slideUp .4s ease; }
+        #ios-hint .share-icon { display:inline-block;width:22px;height:22px;background:#007AFF;border-radius:4px;color:#fff;font-size:14px;line-height:22px;text-align:center;margin:0 3px;vertical-align:middle; }
+      `;
+      document.head.appendChild(style2);
+      const hint = document.createElement('div');
+      hint.id = 'ios-hint';
+      Object.assign(hint.style, {
+        position:'fixed', bottom:'0', left:'0', right:'0', zIndex:'99999',
+        background:'#FAF6EE', borderTop:'2px solid #1A1A1A',
+        boxShadow:'0 -4px 0 #1A1A1A',
+        padding:'.85rem 1rem calc(.85rem + env(safe-area-inset-bottom, 0px))',
+        fontFamily:"'Inter',sans-serif"
+      });
+      hint.innerHTML = `
+        <div style="display:flex;align-items:flex-start;gap:.75rem">
+          <svg width="38" height="38" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;margin-top:2px">
+            <rect width="512" height="512" rx="80" fill="#0E4C92"/>
+            <polygon points="256,60 296,170 416,170 320,238 356,348 256,280 156,348 192,238 96,170 216,170" fill="#FFD700"/>
+          </svg>
+          <div style="flex:1">
+            <div style="font-family:'Cinzel',serif;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#0E4C92;margin-bottom:.35rem">Installer YGO Collection</div>
+            <div style="font-size:.82rem;color:#1A1A1A;line-height:1.5">
+              Appuyez sur <span class="share-icon">⎙</span> <strong>Partager</strong>,
+              puis <strong>« Sur l'écran d'accueil »</strong>
+            </div>
+          </div>
+          <button onclick="document.getElementById('ios-hint').remove()" style="background:none;border:none;cursor:pointer;font-size:1.2rem;color:#7A7A7A;padding:.2rem;flex-shrink:0">✕</button>
+        </div>
+        <div style="margin-top:.65rem;display:flex;gap:.5rem;align-items:center;background:rgba(14,76,146,.06);border:1px solid rgba(14,76,146,.2);border-radius:8px;padding:.5rem .75rem">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E4C92" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span style="font-size:.75rem;color:#0E4C92">Utiliser <strong>Safari</strong> — pas Chrome ni Firefox</span>
+        </div>
+      `;
+      document.body.appendChild(hint);
+    }, 2000);
+  }
+})();
+</script>
+
+</body>
+</html>
